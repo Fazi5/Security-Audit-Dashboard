@@ -1,0 +1,2 @@
+# Database files must never have their line endings changed.
+*.db binary
