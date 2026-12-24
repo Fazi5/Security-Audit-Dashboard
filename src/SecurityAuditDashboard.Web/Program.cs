@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -134,10 +135,18 @@ using (var scope = app.Services.CreateScope())
         }
     }
     
-    // Seed admin user
+    // Seed admin user. The password comes from AdminUser:Password (environment
+    // variable AdminUser__Password). Without one, a random password is created
+    // and printed once to the console, never to the log files.
     var adminEmail = "admin@securitydashboard.com";
-    if (await userManager.FindByEmailAsync(adminEmail) == null)
+    var configuredPassword = app.Configuration["AdminUser:Password"];
+    var existingAdmin = await userManager.FindByEmailAsync(adminEmail);
+    if (existingAdmin == null)
     {
+        var adminPassword = string.IsNullOrWhiteSpace(configuredPassword)
+            ? $"Aa1!{Convert.ToHexString(RandomNumberGenerator.GetBytes(12))}"
+            : configuredPassword;
+
         var adminUser = new ApplicationUser
         {
             UserName = adminEmail,
@@ -148,10 +157,35 @@ using (var scope = app.Services.CreateScope())
             IsActive = true
         };
         
-        var result = await userManager.CreateAsync(adminUser, "Admin@123!");
+        var result = await userManager.CreateAsync(adminUser, adminPassword);
         if (result.Succeeded)
         {
             await userManager.AddToRoleAsync(adminUser, "Admin");
+            if (string.IsNullOrWhiteSpace(configuredPassword))
+            {
+                Console.WriteLine($"Admin account created: {adminEmail} / {adminPassword}");
+            }
+        }
+        else
+        {
+            Log.Error("Could not create the admin account: {Errors}",
+                string.Join(" ", result.Errors.Select(e => e.Description)));
+        }
+    }
+    else if (!string.IsNullOrWhiteSpace(configuredPassword)
+        && !await userManager.CheckPasswordAsync(existingAdmin, configuredPassword))
+    {
+        // An existing database keeps its data; only the admin password changes.
+        var resetToken = await userManager.GeneratePasswordResetTokenAsync(existingAdmin);
+        var result = await userManager.ResetPasswordAsync(existingAdmin, resetToken, configuredPassword);
+        if (result.Succeeded)
+        {
+            Log.Information("Admin password updated from configuration");
+        }
+        else
+        {
+            Log.Error("Could not update the admin password: {Errors}",
+                string.Join(" ", result.Errors.Select(e => e.Description)));
         }
     }
 }

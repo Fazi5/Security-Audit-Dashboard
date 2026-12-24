@@ -61,11 +61,26 @@ SecurityAuditDashboard/
 4. **Open in browser**
    Navigate to `https://localhost:5001`
 
-## 🔐 Default Credentials
+## 🔐 Admin Account
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@securitydashboard.com | Admin@123! |
+The admin email is `admin@securitydashboard.com`. Choose your own password with the `AdminUser__Password` setting before you start the app. It needs at least 8 characters, with upper and lower case letters, a number and a symbol.
+
+```powershell
+# Windows PowerShell
+$env:AdminUser__Password = "your-own-password"
+dotnet run --project src/SecurityAuditDashboard.Web
+```
+
+```bash
+# Linux or macOS
+AdminUser__Password='your-own-password' dotnet run --project src/SecurityAuditDashboard.Web
+```
+
+With Docker, put `ADMIN_PASSWORD=your-own-password` in a `.env` file next to `docker-compose.yml`. Git ignores that file.
+
+- **Existing database:** if the admin account already exists, setting a password as shown above replaces its old one and keeps all the data.
+- **New database without a password set:** the app creates a random password and prints it once in the console.
+- **"Database disk image is malformed" at startup:** the `SecurityAuditDashboard.db` file in `src/SecurityAuditDashboard.Web` is damaged. Rename it and start the app again; a new database is created.
 
 ## 📊 Key .NET Concepts Demonstrated
 

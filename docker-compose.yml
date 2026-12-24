@@ -11,6 +11,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Data Source=/app/data/SecurityAuditDashboard.db
+      - AdminUser__Password=${ADMIN_PASSWORD:-}
     volumes:
       - security-data:/app/data
       - security-logs:/app/logs
